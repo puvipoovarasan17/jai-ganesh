@@ -1,317 +1,70 @@
 "use client";
 
 import { useState, useEffect, useCallback } from 'react';
+import {
+  CELEBRATION_CATEGORIES,
+  DEFAULT_CELEBRATION_PHOTOS,
+  GALLERY_SECTIONS,
+} from '../lib/galleryDefaults';
+import {
+  GalleryCardEditOverlay,
+  GalleryOwnerModals,
+  GalleryOwnerToolbar,
+  useManagedGallery,
+} from './GalleryOwnerControls';
 
-export const CELEBRATION_PHOTOS = [
-  ,
-  {
-    id: 9,
-    url: '/images/celebrations/celebration-09.jpg',
-    fallbackUrl: '/images/celebrations/IMG-20261002-WA0020.jpg',
-    title: 'With Political Leader Seeman',
-    category: 'VIP Guests',
-    categoryKey: 'vip',
-    tag: 'Dignitary Visit',
-    description: 'Welcoming esteemed Tamil political leader Seeman at a high-profile banquet celebration.',
-    gridSpan: 'tall',
-    alt: 'Jai Ganesh Catering founder M. Balaji with political leader Seeman'
-  },
-  ,
-  ,
-  {
-    id: 13,
-    url: '/images/celebrations/celebration-13.jpg',
-    fallbackUrl: '/images/celebrations/IMG-20261002-WA0019.jpg',
-    title: 'Night Outdoor Shamiana Catering Service',
-    category: 'Buffet & Hospitality',
-    categoryKey: 'buffet',
-    tag: 'Outdoor Service',
-    description: 'Flawless night outdoor catering operation with shamiana canopies and live food stations.',
-    gridSpan: 'tall',
-    alt: 'Night outdoor catering setup with shamiana tents and food counters'
-  },
-  ,
-  ,
-  {
-    id: 17,
-    url: '/images/celebrations/celebration-17.jpg',
-    fallbackUrl: '/images/celebrations/IMG-20260904-WA0021.jpg',
-    title: 'Festive Mandapam Service Moments',
-    category: 'Weddings',
-    categoryKey: 'weddings',
-    tag: 'Festive Mandapam',
-    description: 'Celebrating timeless wedding moments against traditional yellow and red draped backdrops.',
-    gridSpan: 'tall',
-    alt: 'Traditional wedding mandapam catering service'
-  },
-  ,
-  ,
-  {
-    id: 16,
-    url: '/images/celebrations/celebration-16.jpg',
-    fallbackUrl: '/images/celebrations/IMG-20260904-WA0024.jpg',
-    title: 'Modern Banquet Hall Guest Hospitality',
-    category: 'Buffet & Hospitality',
-    categoryKey: 'buffet',
-    tag: 'Hall Hospitality',
-    description: 'Personal greeting and guest care in premier AC banquet dining hall in Chennai.',
-    gridSpan: 'standard',
-    alt: 'Banquet hall guest hospitality by Jai Ganesh service team'
-  },
-  ,
-  ,
-  {
-    id: 15,
-    url: '/images/celebrations/celebration-15.jpg',
-    fallbackUrl: '/images/celebrations/IMG-20260904-WA0019.jpg',
-    title: 'Warm Client Smile & Lasting Relations',
-    category: 'Buffet & Hospitality',
-    categoryKey: 'buffet',
-    tag: 'Client Delight',
-    description: 'Genuine warmth and client appreciation following our delicious vegetarian feast.',
-    gridSpan: 'standard',
-    alt: 'Joyful moment with satisfied client at catered event'
-  },
-  ,
-  {
-    id: 1,
-    url: '/images/celebrations/celebration-01.jpg',
-    fallbackUrl: '/images/experience/exp1.jpg',
-    title: 'Grand Wedding Stage Celebration',
-    category: 'Weddings',
-    categoryKey: 'weddings',
-    tag: 'Grand Stage',
-    description: 'Auspicious wedding ceremony with bride, groom, and family on the decorated floral stage.',
-    gridSpan: 'featured',
-    alt: 'Grand wedding stage group celebration catered by Jai Ganesh Catering and Service'
-  },
-  ,
-  ,
-  {
-    id: 2,
-    url: '/images/celebrations/celebration-02.jpg',
-    fallbackUrl: '/images/celebrations/IMG-20260904-WA0027.jpg',
-    title: 'Happy Marriage Life — Hariharan & Meenakshi',
-    category: 'Weddings',
-    categoryKey: 'weddings',
-    tag: 'Wedding Album',
-    description: 'Heartfelt wedding memories and couple portrait catered with devotion and authentic taste.',
-    gridSpan: 'tall',
-    alt: 'Happy Marriage Life celebration album - Jai Ganesh Catering'
-  },
-  ,
-  ,
-  {
-    id: 3,
-    url: '/images/celebrations/celebration-03.jpg',
-    fallbackUrl: '/images/celebrations/IMG-20261002-WA0023.jpg',
-    title: 'Auspicious Navadhanyam & Ganesha Welcome',
-    category: 'Tradition & Decor',
-    categoryKey: 'decor',
-    tag: 'Auspicious Welcome',
-    description: 'Sacred Navadhanyam pots with Lord Ganesha idol and traditional couple welcome setting.',
-    gridSpan: 'standard',
-    alt: 'Traditional Navadhanyam welcome pots and Lord Ganesha idol'
-  },
-  ,
-  ,
-  {
-    id: 4,
-    url: '/images/celebrations/celebration-04.jpg',
-    fallbackUrl: '/images/celebrations/IMG-20261002-WA0021.jpg',
-    title: 'Royal Illuminated Buffet Counter Setup',
-    category: 'Buffet & Hospitality',
-    categoryKey: 'buffet',
-    tag: 'Royal Buffet',
-    description: 'Gleaming golden buffet warmers with decorative green LED illumination and luxury urns.',
-    gridSpan: 'wide',
-    alt: 'Royal illuminated banquet buffet counters by Jai Ganesh Catering'
-  },
-  ,
-  ,
-  {
-    id: 5,
-    url: '/images/celebrations/celebration-05.jpg',
-    fallbackUrl: '/images/celebrations/IMG-20260904-WA0018.jpg',
-    title: 'Fresh Rose & Jasmine Floral Welcome Tray',
-    category: 'Tradition & Decor',
-    categoryKey: 'decor',
-    tag: 'Floral Welcome',
-    description: 'Fragrant South Indian jasmine and rose petal welcome tray featuring Jai Ganesh Catering cards.',
-    gridSpan: 'standard',
-    alt: 'Auspicious jasmine and rose petal welcome tray with Jai Ganesh Catering cards'
-  },
-  ,
-  ,
-  {
-    id: 6,
-    url: '/images/celebrations/celebration-06.jpg',
-    fallbackUrl: '/images/celebrations/IMG-20261002-WA0022.jpg',
-    title: 'Evening Outdoor Lawn Celebration',
-    category: 'Celebrations',
-    categoryKey: 'weddings',
-    tag: 'Lawn Celebration',
-    description: 'Grand evening lawn celebration under glittering fairy lights with gracious event hosts.',
-    gridSpan: 'wide',
-    alt: 'Evening outdoor lawn celebration with event hosts and Jai Ganesh team'
-  },
-  ,
-  ,
-  {
-    id: 7,
-    url: '/images/celebrations/celebration-07.jpg',
-    fallbackUrl: '/images/celebrations/IMG-20260904-WA0025.jpg',
-    title: 'Tamil Nadu Catering Association Honors',
-    category: 'Awards & Honors',
-    categoryKey: 'awards',
-    tag: 'Association Honor',
-    description: 'Distinguished presence on stage during the Tamil Nadu Catering Owners Association festival.',
-    gridSpan: 'wide',
-    alt: 'Tamil Nadu Catering Owners Association festival stage honor'
-  },
-  ,
-  ,
-  {
-    id: 8,
-    url: '/images/celebrations/celebration-08.jpg',
-    fallbackUrl: '/images/celebrations/IMG-20260904-WA0026.jpg',
-    title: 'Excellence & Volunteer Award Presentation',
-    category: 'Awards & Honors',
-    categoryKey: 'awards',
-    tag: 'Excellence Award',
-    description: 'Founder M. Balaji receiving prestigious award plaque and ceremonial red silk shawl on stage.',
-    gridSpan: 'tall',
-    alt: 'Award and recognition presentation to Jai Ganesh Catering founder M. Balaji'
-  },
-  ,
-  ,
-  {
-    id: 10,
-    url: '/images/celebrations/celebration-10.jpg',
-    fallbackUrl: '/images/celebrations/IMG-20261002-WA0016.jpg',
-    title: 'With Former Minister D. Jayakumar',
-    category: 'VIP Guests',
-    categoryKey: 'vip',
-    tag: 'Dignitary Visit',
-    description: 'Warm reception with former Tamil Nadu minister D. Jayakumar at a grand wedding ceremony.',
-    gridSpan: 'tall',
-    alt: 'M. Balaji with former Tamil Nadu minister D. Jayakumar'
-  },
-  ,
-  ,
-  {
-    id: 11,
-    url: '/images/celebrations/celebration-11.jpg',
-    fallbackUrl: '/images/celebrations/IMG-20261002-WA0018.jpg',
-    title: 'With Renowned Director Pa. Ranjith',
-    category: 'VIP Guests',
-    categoryKey: 'vip',
-    tag: 'Special Guest',
-    description: 'Memorable moment with acclaimed film director Pa. Ranjith during an event catering assignment.',
-    gridSpan: 'tall',
-    alt: 'Jai Ganesh Catering team with film director Pa. Ranjith'
-  },
-  ,
-  ,
-  {
-    id: 12,
-    url: '/images/celebrations/celebration-12.jpg',
-    fallbackUrl: '/images/celebrations/IMG-20260904-WA0022.jpg',
-    title: 'Banquet Hospitality with Respected Dignitary',
-    category: 'VIP Guests',
-    categoryKey: 'vip',
-    tag: 'Banquet Service',
-    description: 'Professional hospitality service in uniform alongside respected VIP guest in golden silk.',
-    gridSpan: 'tall',
-    alt: 'Distinguished VIP guest at luxury banquet catered by Jai Ganesh'
-  },
-  ,
-  ,
-  {
-    id: 14,
-    url: '/images/celebrations/celebration-14.jpg',
-    fallbackUrl: '/images/celebrations/IMG-20261002-WA0017.jpg',
-    title: 'Traditional Wedding Mandapam Hospitality',
-    category: 'Weddings',
-    categoryKey: 'weddings',
-    tag: 'Mandapam Reception',
-    description: 'Delivering warm, personalized hospitality to wedding guests and family elders in silk attire.',
-    gridSpan: 'tall',
-    alt: 'Wedding reception hospitality by Jai Ganesh Catering'
-  },
-  ,
-  ,
-  {
-    id: 18,
-    url: '/images/celebrations/celebration-18.jpg',
-    fallbackUrl: '/images/celebrations/IMG-20260904-WA0020.jpg',
-    title: 'Event Consultation & Menu Planning',
-    category: 'Buffet & Hospitality',
-    categoryKey: 'buffet',
-    tag: 'Menu Planning',
-    description: 'In-depth consultation tailoring customized wedding menus to match family traditions.',
-    gridSpan: 'standard',
-    alt: 'Catering event planning and consultation with client'
-  },
-  ,
-  ,
-  {
-    id: 19,
-    url: '/images/celebrations/celebration-19.jpg',
-    fallbackUrl: '/images/celebrations/IMG-20260904-WA0023.jpg',
-    title: 'Dedicated Hospitality Team Ready to Serve',
-    category: 'Buffet & Hospitality',
-    categoryKey: 'buffet',
-    tag: 'Service Team',
-    description: 'Our disciplined, punctual, and courteous service team ready for duty at every celebration.',
-    gridSpan: 'standard',
-    alt: 'Dedicated Jai Ganesh Catering and Service team members'
-  }
-];
-
-const CATEGORIES = [
-  { key: 'all', label: 'All Celebrations (19)' },
-  { key: 'weddings', label: 'Weddings & Stage' },
-  { key: 'vip', label: 'VIP & Dignitaries' },
-  { key: 'buffet', label: 'Buffet & Hospitality' },
-  { key: 'awards', label: 'Awards & Honors' },
-  { key: 'decor', label: 'Tradition & Decor' }
-];
+export const CELEBRATION_PHOTOS = DEFAULT_CELEBRATION_PHOTOS;
 
 export default function CelebrationGallery() {
+  const gallery = useManagedGallery(
+    GALLERY_SECTIONS.CELEBRATIONS,
+    DEFAULT_CELEBRATION_PHOTOS
+  );
   const [activeCategory, setActiveCategory] = useState('all');
   const [lightboxIndex, setLightboxIndex] = useState(null);
   const [touchStart, setTouchStart] = useState(null);
   const [touchEnd, setTouchEnd] = useState(null);
 
-  const filteredPhotos = activeCategory === 'all'
-    ? CELEBRATION_PHOTOS
-    : CELEBRATION_PHOTOS.filter(p => p.categoryKey === activeCategory);
+  const photos = gallery.photos;
+  const filteredPhotos =
+    activeCategory === 'all'
+      ? photos
+      : photos.filter((p) => p.categoryKey === activeCategory);
 
-  const currentPhoto = lightboxIndex !== null ? filteredPhotos[lightboxIndex] : null;
+  const currentPhoto =
+    lightboxIndex !== null && lightboxIndex < filteredPhotos.length
+      ? filteredPhotos[lightboxIndex]
+      : null;
+
+  const isLightboxOpen = Boolean(currentPhoto);
+
+  useEffect(() => {
+    if (!isLightboxOpen || typeof document === 'undefined') return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isLightboxOpen]);
 
   const openLightbox = (index) => {
     setLightboxIndex(index);
-    if (typeof document !== 'undefined') {
-      document.body.style.overflow = 'hidden';
-    }
   };
 
   const closeLightbox = useCallback(() => {
     setLightboxIndex(null);
-    if (typeof document !== 'undefined') {
-      document.body.style.overflow = '';
-    }
   }, []);
 
   const nextPhoto = useCallback(() => {
-    if (lightboxIndex === null) return;
+    if (lightboxIndex === null || filteredPhotos.length === 0) return;
     setLightboxIndex((prev) => (prev + 1) % filteredPhotos.length);
   }, [lightboxIndex, filteredPhotos.length]);
 
   const prevPhoto = useCallback(() => {
-    if (lightboxIndex === null) return;
-    setLightboxIndex((prev) => (prev - 1 + filteredPhotos.length) % filteredPhotos.length);
+    if (lightboxIndex === null || filteredPhotos.length === 0) return;
+    setLightboxIndex(
+      (prev) => (prev - 1 + filteredPhotos.length) % filteredPhotos.length
+    );
   }, [lightboxIndex, filteredPhotos.length]);
 
   // Keyboard navigation
@@ -354,86 +107,135 @@ export default function CelebrationGallery() {
 
   return (
     <div className="celebration-gallery-container" id="portfolio-gallery">
+      <GalleryOwnerToolbar
+        section={GALLERY_SECTIONS.CELEBRATIONS}
+        gallery={gallery}
+      />
+
       {/* Category Filter Tabs */}
       <div className="gallery-filters fade-in">
-        {CATEGORIES.map(cat => (
+        {CELEBRATION_CATEGORIES.map((cat) => (
           <button
             key={cat.key}
-            onClick={() => setActiveCategory(cat.key)}
+            onClick={() => {
+              setActiveCategory(cat.key);
+              setLightboxIndex(null);
+            }}
             className={`filter-btn ${activeCategory === cat.key ? 'active' : ''}`}
             aria-pressed={activeCategory === cat.key}
           >
-            {cat.label}
+            {cat.key === 'all' ? `${cat.label} (${photos.length})` : cat.label}
           </button>
         ))}
       </div>
 
       {/* Masonry-Style Gallery Grid */}
-      <div className="portfolio-grid">
-        {filteredPhotos.map((photo, index) => {
-          const isFeatured = photo.gridSpan === 'featured' && activeCategory === 'all';
-          const isTall = photo.gridSpan === 'tall';
-          const isWide = photo.gridSpan === 'wide';
+      {filteredPhotos.length === 0 ? (
+        <div className="empty-category-box">
+          No photos in this category yet.
+        </div>
+      ) : (
+        <div className="portfolio-grid">
+          {filteredPhotos.map((photo, index) => {
+            const isFeatured =
+              photo.gridSpan === 'featured' && activeCategory === 'all';
+            const isTall = photo.gridSpan === 'tall';
+            const isWide = photo.gridSpan === 'wide';
 
-          let itemClass = 'gallery-card standard';
-          if (isFeatured) itemClass = 'gallery-card featured';
-          else if (isTall) itemClass = 'gallery-card tall';
-          else if (isWide) itemClass = 'gallery-card wide';
+            let itemClass = 'gallery-card standard';
+            if (isFeatured) itemClass = 'gallery-card featured';
+            else if (isTall) itemClass = 'gallery-card tall';
+            else if (isWide) itemClass = 'gallery-card wide';
 
-          return (
-            <div
-              key={photo.id}
-              className={`${itemClass} fade-in`}
-              onClick={() => openLightbox(index)}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') openLightbox(index); }}
-              aria-label={`View ${photo.title}`}
-            >
-              <div className="image-wrapper">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={photo.url}
-                  alt={photo.alt}
-                  loading={index < 2 ? 'eager' : 'lazy'}
-                  decoding="async"
-                  onError={(e) => {
-                    if (photo.fallbackUrl && e.target.src !== photo.fallbackUrl) {
-                      e.target.src = photo.fallbackUrl;
+            const fullIndex = photos.findIndex(
+              (p) => String(p.id) === String(photo.id)
+            );
+
+            return (
+              <div
+                key={photo.id}
+                className={`${itemClass} fade-in`}
+                onClick={() => openLightbox(index)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') openLightbox(index);
+                }}
+                aria-label={`View ${photo.title}`}
+              >
+                <div className="image-wrapper">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={photo.url}
+                    alt={photo.alt || photo.title}
+                    loading={index < 2 ? 'eager' : 'lazy'}
+                    decoding="async"
+                    style={
+                      photo.objectPosition
+                        ? { objectPosition: photo.objectPosition }
+                        : undefined
                     }
-                  }}
-                  className="gallery-img"
-                />
-                
-                {/* Subtle Hover Overlay */}
-                <div className="hover-overlay">
-                  <div className="hover-top">
-                    <span className="category-badge">{photo.tag}</span>
-                    <span className="photo-num">#{photo.id}</span>
-                  </div>
-                  
-                  <div className="hover-action">
-                    <span className="action-icon" aria-hidden="true">
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                        <circle cx="12" cy="12" r="3"></circle>
-                      </svg>
-                    </span>
-                    <span className="action-text">
-                      {isFeatured ? 'View Celebration' : 'View Celebration'}
-                    </span>
-                  </div>
+                    onError={(e) => {
+                      if (
+                        photo.fallbackUrl &&
+                        e.target.src !== photo.fallbackUrl
+                      ) {
+                        e.target.src = photo.fallbackUrl;
+                      }
+                    }}
+                    className="gallery-img"
+                  />
 
-                  <div className="hover-bottom">
-                    <h3 className="hover-title">{photo.title}</h3>
-                    <p className="hover-desc">{photo.description}</p>
+                  {gallery.isOwner && gallery.editMode && (
+                    <GalleryCardEditOverlay
+                      photo={photo}
+                      index={fullIndex !== -1 ? fullIndex : index}
+                      total={photos.length}
+                      gallery={gallery}
+                    />
+                  )}
+
+                  {/* Subtle Hover Overlay */}
+                  <div className="hover-overlay">
+                    {!(gallery.isOwner && gallery.editMode) ? (
+                      <div className="hover-top">
+                        <span className="category-badge">{photo.tag}</span>
+                        <span className="photo-num">#{index + 1}</span>
+                      </div>
+                    ) : (
+                      <div />
+                    )}
+
+                    <div className="hover-action">
+                      <span className="action-icon" aria-hidden="true">
+                        <svg
+                          width="20"
+                          height="20"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                          <circle cx="12" cy="12" r="3"></circle>
+                        </svg>
+                      </span>
+                      <span className="action-text">View Celebration</span>
+                    </div>
+
+                    <div className="hover-bottom">
+                      <h3 className="hover-title">{photo.title}</h3>
+                      <p className="hover-desc">{photo.description}</p>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
 
       {/* Gallery Action Footer */}
       <div className="gallery-footer-actions text-center fade-in">
@@ -483,7 +285,16 @@ export default function CelebrationGallery() {
               onClick={closeLightbox}
               aria-label="Close lightbox"
             >
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <svg
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
                 <line x1="18" y1="6" x2="6" y2="18"></line>
                 <line x1="6" y1="6" x2="18" y2="18"></line>
               </svg>
@@ -493,20 +304,44 @@ export default function CelebrationGallery() {
           {/* Navigation Controls */}
           <button
             className="lightbox-nav-btn prev"
-            onClick={(e) => { e.stopPropagation(); prevPhoto(); }}
+            onClick={(e) => {
+              e.stopPropagation();
+              prevPhoto();
+            }}
             aria-label="Previous image"
           >
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <svg
+              width="28"
+              height="28"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
               <polyline points="15 18 9 12 15 6"></polyline>
             </svg>
           </button>
 
           <button
             className="lightbox-nav-btn next"
-            onClick={(e) => { e.stopPropagation(); nextPhoto(); }}
+            onClick={(e) => {
+              e.stopPropagation();
+              nextPhoto();
+            }}
             aria-label="Next image"
           >
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <svg
+              width="28"
+              height="28"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
               <polyline points="9 18 15 12 9 6"></polyline>
             </svg>
           </button>
@@ -517,10 +352,13 @@ export default function CelebrationGallery() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={currentPhoto.url}
-                alt={currentPhoto.alt}
+                alt={currentPhoto.alt || currentPhoto.title}
                 className="lightbox-image"
                 onError={(e) => {
-                  if (currentPhoto.fallbackUrl && e.target.src !== currentPhoto.fallbackUrl) {
+                  if (
+                    currentPhoto.fallbackUrl &&
+                    e.target.src !== currentPhoto.fallbackUrl
+                  ) {
                     e.target.src = currentPhoto.fallbackUrl;
                   }
                 }}
@@ -539,10 +377,22 @@ export default function CelebrationGallery() {
         </div>
       )}
 
+      <GalleryOwnerModals
+        section={GALLERY_SECTIONS.CELEBRATIONS}
+        gallery={gallery}
+      />
+
       <style jsx>{`
         .celebration-gallery-container {
           width: 100%;
           position: relative;
+        }
+
+        .empty-category-box {
+          text-align: center;
+          padding: 50px 20px;
+          color: var(--warm-ivory-dim);
+          font-size: 1rem;
         }
 
         /* Filter Tabs */
@@ -801,53 +651,60 @@ export default function CelebrationGallery() {
         }
 
         .btn-outline-gold {
-          display: inline-block;
-          padding: 12px 30px;
-          border: 1px solid var(--accent-gold);
-          color: var(--accent-gold);
+          display: inline-flex;
+          align-items: center;
+          padding: 12px 26px;
+          border: 1px solid rgba(212, 175, 55, 0.55);
+          color: var(--accent-gold-light);
           border-radius: 4px;
           font-size: 0.85rem;
+          font-weight: 600;
           letter-spacing: 1px;
           text-transform: uppercase;
-          font-weight: 600;
+          text-decoration: none;
           transition: all 0.3s ease;
         }
 
         .btn-outline-gold:hover {
           background: rgba(212, 175, 55, 0.15);
+          border-color: var(--accent-gold);
           color: var(--warm-ivory);
         }
 
         .btn-whatsapp-cta {
-          display: inline-block;
-          padding: 12px 30px;
-          border: 1px solid #25D366;
-          color: #25D366;
+          display: inline-flex;
+          align-items: center;
+          padding: 12px 26px;
+          border: 1px solid rgba(37, 211, 102, 0.55);
+          color: #86efac;
           border-radius: 4px;
           font-size: 0.85rem;
+          font-weight: 600;
           letter-spacing: 1px;
           text-transform: uppercase;
-          font-weight: 600;
+          text-decoration: none;
           transition: all 0.3s ease;
         }
 
         .btn-whatsapp-cta:hover {
-          background: #25D366;
-          color: var(--bg-deep);
+          background: rgba(37, 211, 102, 0.15);
+          border-color: #25d366;
+          color: #ffffff;
         }
 
-        /* Lightbox Modal */
+        /* Lightbox Styles */
         .lightbox-backdrop {
           position: fixed;
           inset: 0;
-          background: rgba(10, 4, 18, 0.96);
-          backdrop-filter: blur(14px);
+          background: rgba(12, 5, 20, 0.94);
+          backdrop-filter: blur(10px);
+          -webkit-backdrop-filter: blur(10px);
           z-index: 99999;
           display: flex;
           align-items: center;
           justify-content: center;
           padding: 20px;
-          animation: lightboxFadeIn 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+          animation: lightboxFadeIn 0.28s ease;
         }
 
         @keyframes lightboxFadeIn {
@@ -856,24 +713,26 @@ export default function CelebrationGallery() {
         }
 
         .lightbox-header {
-          position: absolute;
-          top: 20px;
-          left: 24px;
-          right: 24px;
+          position: fixed;
+          top: 0;
+          left: 0;
+          right: 0;
+          padding: 20px 28px;
           display: flex;
           justify-content: space-between;
           align-items: center;
           z-index: 100001;
+          background: linear-gradient(to bottom, rgba(12, 5, 20, 0.85) 0%, transparent 100%);
         }
 
         .lightbox-counter {
-          background: rgba(35, 17, 53, 0.8);
-          border: 1px solid rgba(212, 175, 55, 0.4);
+          font-family: var(--font-sans);
+          font-size: 0.95rem;
+          color: var(--warm-ivory);
+          background: rgba(45, 22, 69, 0.7);
+          border: 1px solid rgba(212, 175, 55, 0.3);
           padding: 6px 16px;
           border-radius: 20px;
-          font-family: var(--font-sans);
-          font-size: 0.85rem;
-          color: var(--warm-ivory);
           letter-spacing: 1px;
         }
 
@@ -883,49 +742,44 @@ export default function CelebrationGallery() {
         }
 
         .counter-sep {
-          margin: 0 5px;
-          color: var(--text-muted);
-        }
-
-        .counter-total {
+          margin: 0 6px;
           color: var(--warm-ivory-dim);
         }
 
         .lightbox-close-btn {
           width: 44px;
           height: 44px;
-          background: rgba(35, 17, 53, 0.8);
+          border-radius: 50%;
+          background: rgba(45, 22, 69, 0.75);
           border: 1px solid rgba(212, 175, 55, 0.4);
           color: var(--warm-ivory);
-          border-radius: 50%;
-          cursor: pointer;
           display: flex;
           align-items: center;
           justify-content: center;
+          cursor: pointer;
           transition: all 0.25s ease;
         }
 
         .lightbox-close-btn:hover {
           background: var(--accent-gold);
           color: var(--bg-deep);
-          border-color: var(--accent-gold-light);
           transform: rotate(90deg);
         }
 
         .lightbox-nav-btn {
-          position: absolute;
+          position: fixed;
           top: 50%;
           transform: translateY(-50%);
           width: 52px;
           height: 52px;
-          background: rgba(35, 17, 53, 0.75);
-          border: 1px solid rgba(212, 175, 55, 0.35);
-          color: var(--warm-ivory);
           border-radius: 50%;
-          cursor: pointer;
+          background: rgba(45, 22, 69, 0.8);
+          border: 1px solid rgba(212, 175, 55, 0.4);
+          color: var(--warm-ivory);
           display: flex;
           align-items: center;
           justify-content: center;
+          cursor: pointer;
           z-index: 100001;
           transition: all 0.25s ease;
         }

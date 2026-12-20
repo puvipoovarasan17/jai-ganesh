@@ -1,121 +1,116 @@
 "use client";
 
-import { useState, useEffect } from 'react';
-import { collection, getDocs, query, orderBy } from 'firebase/firestore';
-import { db } from '../lib/firebase';
-
-// The 5 selected major event photographs for The Jai Ganesh Experience
-const STATIC_PHOTOS = [
-  {
-    id: 'exp-1',
-    url: '/images/celebrations/celebration-13.jpg',
-    fallbackUrl: '/images/celebrations/IMG-20261002-WA0019.jpg',
-    altText: 'Night Outdoor Shamiana Catering Service — Jai Ganesh Catering',
-    objectPosition: 'center 20%'
-  },
-  {
-    id: 'exp-2',
-    url: '/images/celebrations/celebration-09.jpg',
-    fallbackUrl: '/images/celebrations/IMG-20261002-WA0020.jpg',
-    altText: 'With Political Leader Seeman — Jai Ganesh Catering',
-    objectPosition: 'center 15%'
-  },
-  {
-    id: 'exp-3',
-    url: '/images/celebrations/celebration-16.jpg',
-    fallbackUrl: '/images/celebrations/IMG-20260904-WA0024.jpg',
-    altText: 'Modern Banquet Hall Guest Hospitality — Jai Ganesh Catering',
-    objectPosition: 'center 25%'
-  },
-  {
-    id: 'exp-4',
-    url: '/images/celebrations/celebration-17.jpg',
-    fallbackUrl: '/images/celebrations/IMG-20260904-WA0021.jpg',
-    altText: 'Festive Mandapam Service Moments — Jai Ganesh Catering',
-    objectPosition: 'center 15%'
-  },
-  {
-    id: 'exp-5',
-    url: '/images/celebrations/celebration-15.jpg',
-    fallbackUrl: '/images/celebrations/IMG-20260904-WA0019.jpg',
-    altText: 'Warm Client Smile & Lasting Relations — Jai Ganesh Catering',
-    objectPosition: 'center 20%'
-  },
-];
+import { useEffect, useState } from 'react';
+import {
+  DEFAULT_EXPERIENCE_PHOTOS,
+  GALLERY_SECTIONS,
+} from '../lib/galleryDefaults';
+import {
+  GalleryCardEditOverlay,
+  GalleryOwnerModals,
+  GalleryOwnerToolbar,
+  useManagedGallery,
+} from './GalleryOwnerControls';
 
 export default function ExperienceGallery() {
-  const [photos, setPhotos] = useState(STATIC_PHOTOS);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
+  const gallery = useManagedGallery(
+    GALLERY_SECTIONS.EXPERIENCE,
+    DEFAULT_EXPERIENCE_PHOTOS
+  );
   const [selectedPhoto, setSelectedPhoto] = useState(null);
 
   useEffect(() => {
-    async function fetchPhotos() {
-      if (!db) return;
-      try {
-        const q = query(collection(db, "experience_photos"), orderBy("createdAt", "desc"));
-        const querySnapshot = await getDocs(q);
-        const fetchedPhotos = querySnapshot.docs.map(doc => ({
-          id: doc.id,
-          ...doc.data()
-        }));
-        // If Firebase has photos, show them first, then static photos
-        if (fetchedPhotos.length > 0) {
-          setPhotos([...fetchedPhotos, ...STATIC_PHOTOS]);
-        }
-      } catch (err) {
-        // Silently fall back to static photos — no error shown to user
-        console.log("Using static photos.");
-      }
-    }
-    fetchPhotos();
-  }, []);
+    if (!selectedPhoto) return undefined;
+    const handleKey = (e) => {
+      if (e.key === 'Escape') setSelectedPhoto(null);
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [selectedPhoto]);
+
+  const photos = gallery.photos;
 
   return (
     <div className="experience-gallery-wrapper">
-      <div className="masonry-gallery">
-        {photos.map((photo, index) => (
-          <div 
-            key={photo.id} 
-            className="gallery-item fade-in" 
-            style={{ animationDelay: `${(index % 6) * 0.1}s` }}
-            onClick={() => setSelectedPhoto(photo)}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img 
-              src={photo.url} 
-              alt={photo.altText || "Jai Ganesh Event"} 
-              loading="lazy" 
-              style={{ objectPosition: photo.objectPosition || 'center 20%' }}
-              onError={(e) => {
-                if (photo.fallbackUrl && e.currentTarget.src !== photo.fallbackUrl) {
-                  e.currentTarget.src = photo.fallbackUrl;
-                }
-              }}
-            />
-            <div className="gallery-hover-label">
-              <span>{photo.altText?.split('—')[0]?.trim() || 'Jai Ganesh Event'}</span>
+      <GalleryOwnerToolbar
+        section={GALLERY_SECTIONS.EXPERIENCE}
+        gallery={gallery}
+      />
+
+      {photos.length === 0 ? (
+        <div className="gallery-state">
+          No photos in this gallery yet. Click <strong>+ Add New Images</strong> above to add photos.
+        </div>
+      ) : (
+        <div className="masonry-gallery">
+          {photos.map((photo, index) => (
+            <div
+              key={photo.id}
+              className="gallery-item fade-in"
+              style={{ animationDelay: `${(index % 6) * 0.1}s` }}
+              onClick={() => setSelectedPhoto(photo)}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={photo.url}
+                alt={photo.altText || 'Jai Ganesh Event'}
+                loading="lazy"
+                style={{ objectPosition: photo.objectPosition || 'center 20%' }}
+                onError={(e) => {
+                  if (photo.fallbackUrl && e.currentTarget.src !== photo.fallbackUrl) {
+                    e.currentTarget.src = photo.fallbackUrl;
+                  }
+                }}
+              />
+
+              {gallery.isOwner && gallery.editMode && (
+                <GalleryCardEditOverlay
+                  photo={photo}
+                  index={index}
+                  total={photos.length}
+                  gallery={gallery}
+                />
+              )}
+
+              <div className="gallery-hover-label">
+                <span>{photo.altText?.split('—')[0]?.trim() || 'Jai Ganesh Event'}</span>
+              </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
 
       {selectedPhoto && (
         <div className="lightbox" onClick={() => setSelectedPhoto(null)}>
-          <button className="lightbox-close" onClick={() => setSelectedPhoto(null)}>✕</button>
-          <img 
-            src={selectedPhoto.url} 
-            alt={selectedPhoto.altText || "Jai Ganesh Event"} 
-            className="lightbox-img" 
-            onClick={(e) => e.stopPropagation()} 
+          <button
+            className="lightbox-close"
+            onClick={() => setSelectedPhoto(null)}
+            aria-label="Close image preview"
+          >
+            ✕
+          </button>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={selectedPhoto.url}
+            alt={selectedPhoto.altText || 'Jai Ganesh Event'}
+            className="lightbox-img"
+            onClick={(e) => e.stopPropagation()}
             onError={(e) => {
-              if (selectedPhoto.fallbackUrl && e.currentTarget.src !== selectedPhoto.fallbackUrl) {
+              if (
+                selectedPhoto.fallbackUrl &&
+                e.currentTarget.src !== selectedPhoto.fallbackUrl
+              ) {
                 e.currentTarget.src = selectedPhoto.fallbackUrl;
               }
             }}
           />
         </div>
       )}
+
+      <GalleryOwnerModals
+        section={GALLERY_SECTIONS.EXPERIENCE}
+        gallery={gallery}
+      />
 
       <style jsx>{`
         .experience-gallery-wrapper {
@@ -126,7 +121,7 @@ export default function ExperienceGallery() {
           text-align: center;
           padding: 60px 20px;
           color: var(--warm-ivory-dim);
-          font-size: 1.2rem;
+          font-size: 1.1rem;
         }
 
         .gallery-state.error {
@@ -136,6 +131,7 @@ export default function ExperienceGallery() {
         .masonry-gallery {
           display: grid;
           grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+          grid-auto-flow: dense;
           gap: 20px;
           grid-auto-rows: 250px;
         }
@@ -145,7 +141,7 @@ export default function ExperienceGallery() {
           border-radius: 8px;
           overflow: hidden;
           cursor: pointer;
-          box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+          box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
           transition: transform 0.4s ease, box-shadow 0.4s ease;
         }
 
@@ -162,7 +158,7 @@ export default function ExperienceGallery() {
 
         .gallery-item:hover {
           transform: translateY(-5px);
-          box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+          box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
           border: 1px solid rgba(194, 155, 87, 0.4);
         }
 
@@ -194,7 +190,10 @@ export default function ExperienceGallery() {
 
         .lightbox {
           position: fixed;
-          top: 0; left: 0; right: 0; bottom: 0;
+          top: 0;
+          left: 0;
+          right: 0;
+          bottom: 0;
           background-color: rgba(10, 5, 15, 0.95);
           z-index: 9999;
           display: flex;
@@ -226,7 +225,7 @@ export default function ExperienceGallery() {
           max-height: 90vh;
           object-fit: contain;
           border-radius: 4px;
-          box-shadow: 0 0 40px rgba(0,0,0,0.8);
+          box-shadow: 0 0 40px rgba(0, 0, 0, 0.8);
         }
 
         @media (max-width: 768px) {
@@ -236,7 +235,7 @@ export default function ExperienceGallery() {
             grid-auto-rows: 200px;
           }
         }
-        
+
         @media (max-width: 480px) {
           .masonry-gallery {
             grid-template-columns: 1fr;

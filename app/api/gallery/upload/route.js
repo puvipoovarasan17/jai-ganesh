@@ -2,13 +2,15 @@ import crypto from 'crypto';
 import { put } from '@vercel/blob';
 import { NextResponse } from 'next/server';
 import {
-  CELEBRATION_CATEGORIES,
   GALLERY_SECTIONS,
+  getCategoriesForSection,
   getCategoryTitleByKey,
+  MENU_DISH_CATEGORIES,
   resolveSectionPhotos,
 } from '../../../../lib/galleryDefaults';
 import { isOwnerRequestAuthenticated, isStorageConfigured } from '../../../../lib/galleryAuth';
 import {
+  deleteBlobImageIfOwned,
   ensureOrderInitialized,
   isValidSection,
   readGalleryManifest,
@@ -40,6 +42,7 @@ const ALLOWED_POSITIONS = new Set([
   'center top',
   'center bottom',
 ]);
+const VALID_DISH_CATEGORIES = new Set(MENU_DISH_CATEGORIES);
 
 function sanitizeSlug(name) {
   const base = (name || 'photo')
@@ -82,7 +85,7 @@ export async function POST(request) {
   const section = String(formData.get('section') || '');
   if (!isValidSection(section)) {
     return NextResponse.json(
-      { error: 'Invalid target gallery section.' },
+      { error: 'Invalid target section.' },
       { status: 400, headers: NO_STORE_HEADERS }
     );
   }
@@ -113,15 +116,18 @@ export async function POST(request) {
 
   const rawTitle = String(formData.get('title') || '').trim().slice(0, 120);
   const rawDescription = String(formData.get('description') || '').trim().slice(0, 280);
-  const rawCategoryKey = String(formData.get('categoryKey') || 'weddings').trim();
+  const rawCategoryKey = String(formData.get('categoryKey') || '').trim();
   const rawTag = String(formData.get('tag') || '').trim().slice(0, 40);
   const rawGridSpan = String(formData.get('gridSpan') || 'standard').trim();
   const rawObjectPosition = String(formData.get('objectPosition') || 'center 20%').trim();
   const placement = String(formData.get('placement') || 'start').trim();
+  const replaceId = String(formData.get('replaceId') || '').trim();
 
   const objectPosition = ALLOWED_POSITIONS.has(rawObjectPosition)
     ? rawObjectPosition
-    : 'center 20%';
+    : section === GALLERY_SECTIONS.MENU_CARDS
+      ? 'center center'
+      : 'center 20%';
 
   try {
     const buffer = Buffer.from(await file.arrayBuffer());
@@ -134,9 +140,57 @@ export async function POST(request) {
 
     const manifest = await readGalleryManifest();
     const sectionState = ensureOrderInitialized(section, manifest);
-    const id = `custom-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
 
+    // Replacing an existing dish photo (menu_dishes)
+    if (section === GALLERY_SECTIONS.MENU_DISHES && replaceId) {
+      const existing = resolveSectionPhotos(section, manifest).photos.find(
+        (d) => String(d.id) === replaceId
+      );
+      if (existing?.image) {
+        await deleteBlobImageIfOwned(existing.image);
+      }
+
+      const dishUpdates = {
+        image: blob.url,
+      };
+      if (rawTitle) dishUpdates.name = rawTitle;
+      if (formData.has('description')) dishUpdates.description = rawDescription;
+      const dishCategory = String(formData.get('category') || '').trim();
+      if (VALID_DISH_CATEGORIES.has(dishCategory)) dishUpdates.category = dishCategory;
+      const dishType = String(formData.get('type') || '').trim();
+      if (dishType === 'Veg' || dishType === 'Non-Veg') dishUpdates.type = dishType;
+
+      sectionState.editsById = {
+        ...(sectionState.editsById || {}),
+        [replaceId]: {
+          ...(sectionState.editsById?.[replaceId] || {}),
+          ...dishUpdates,
+        },
+      };
+      if (sectionState.customItems?.[replaceId]) {
+        sectionState.customItems[replaceId] = {
+          ...sectionState.customItems[replaceId],
+          ...dishUpdates,
+        };
+      }
+
+      manifest[section] = sectionState;
+      const savedManifest = await writeGalleryManifest(manifest);
+      const resolved = resolveSectionPhotos(section, savedManifest);
+
+      return NextResponse.json(
+        {
+          ok: true,
+          photos: resolved.photos,
+          hiddenCount: resolved.hiddenCount,
+        },
+        { headers: NO_STORE_HEADERS }
+      );
+    }
+
+    const id = `custom-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
     let newItem;
+
     if (section === GALLERY_SECTIONS.EXPERIENCE) {
       const displayTitle = rawTitle || 'Jai Ganesh Celebration';
       newItem = {
@@ -147,10 +201,43 @@ export async function POST(request) {
         isDefault: false,
         createdAt: new Date().toISOString(),
       };
-    } else {
+    } else if (section === GALLERY_SECTIONS.MENU_DISHES) {
+      const dishCategory = String(formData.get('category') || '').trim();
+      const dishType = String(formData.get('type') || '').trim();
+      newItem = {
+        id,
+        name: rawTitle || 'Signature Dish',
+        description: rawDescription,
+        category: VALID_DISH_CATEGORIES.has(dishCategory) ? dishCategory : 'Main Course',
+        type: dishType === 'Non-Veg' ? 'Non-Veg' : 'Veg',
+        price: '',
+        image: blob.url,
+        isDefault: false,
+        createdAt: new Date().toISOString(),
+      };
+    } else if (section === GALLERY_SECTIONS.MENU_CARDS) {
+      const cats = getCategoriesForSection(section);
       const validCategory =
-        CELEBRATION_CATEGORIES.find((c) => c.key === rawCategoryKey && c.key !== 'all') ||
-        CELEBRATION_CATEGORIES[1];
+        cats.find((c) => c.key === rawCategoryKey && c.key !== 'all') || cats[1];
+      const title = rawTitle || 'Jai Ganesh Menu Card';
+      newItem = {
+        id,
+        url: blob.url,
+        title,
+        category: getCategoryTitleByKey(validCategory.key, section),
+        categoryKey: validCategory.key,
+        tag: rawTag || 'New Menu Card',
+        description:
+          rawDescription || 'Official Jai Ganesh Catering & Service menu card.',
+        alt: `${title} — Jai Ganesh Catering`,
+        objectPosition: 'center center',
+        isDefault: false,
+        createdAt: new Date().toISOString(),
+      };
+    } else {
+      const cats = getCategoriesForSection(section);
+      const validCategory =
+        cats.find((c) => c.key === rawCategoryKey && c.key !== 'all') || cats[1];
       const gridSpan = ALLOWED_SPANS.has(rawGridSpan) ? rawGridSpan : 'standard';
       const title = rawTitle || 'Jai Ganesh Celebration';
 
@@ -158,7 +245,7 @@ export async function POST(request) {
         id,
         url: blob.url,
         title,
-        category: getCategoryTitleByKey(validCategory.key),
+        category: getCategoryTitleByKey(validCategory.key, section),
         categoryKey: validCategory.key,
         tag: rawTag || 'New Celebration',
         description:

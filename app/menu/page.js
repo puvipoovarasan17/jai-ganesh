@@ -1,201 +1,71 @@
 "use client";
 
-import { useState, useEffect } from 'react';
-import Navbar from '../../components/Navbar';
-import { collection, getDocs } from 'firebase/firestore';
-import { db } from '../../lib/firebase';
 import Link from 'next/link';
-
-const DEFAULT_MENU = [
-  // Breakfast
-  { id: '1', name: 'Traditional Ghee Pongal', description: 'Served with sambar, coconut chutney, and medu vada.', category: 'Breakfast', type: 'Veg', price: '', image: '/images/menu/traditional-ghee-pongal.jpg' },
-  { id: '1b', name: 'Crispy Masala Dosa', description: 'Golden roasted dosa stuffed with potato masala.', category: 'Breakfast', type: 'Veg', price: '', image:'/images/menu/crispy-masala-dosa.jpg'},
-  
-  // Lunch
-  { id: '2', name: 'South Indian Kalyana Virundhu', description: 'Authentic full meals on banana leaf with 3 poriyals, sambar, rasam.', category: 'Lunch', type: 'Veg', price: '', image:'/images/menu/south-indian-kalyana-virundhu.jpg' },
-  
-  // Dinner
-  { id: '3', name: 'Malabar Parotta & Kurma', description: 'Flaky layered bread served with spicy vegetable kurma.', category: 'Dinner', type: 'Veg', price: '', image:  '/images/menu/malabar-parotta-kurma.jpg'},
-  
-  // Starters
-  { id: '4', name: ' Crispy Chicken 65', description: 'Spicy, deep-fried chicken bites marinated in traditional spices.', category: 'Starters', type: 'Non-Veg', price: '', image: '/images/menu/crispy-chicken-65.jpg' },
-  { id: '4b', name: 'Gobi Manchurian', description: 'Cauliflower florets tossed in sweet and tangy Chinese sauce.', category: 'Starters', type: 'Veg', price: '', image: '/images/menu/gobi-manchurian.jpg' },
-  
-  // Main Course
-  { id: '5', name: 'Mutton Biryani (Seeraga Samba)', description: 'Authentic Dindigul style mutton biryani served with raita & brinjal.', category: 'Main Course', type: 'Non-Veg', price: '', image:'/images/menu/mutton-biryani-seeraga-samba.jpg' },
-  { id: '6', name: 'Paneer Butter Masala', description: 'Rich and creamy curry made with fresh cottage cheese.', category: 'Main Course', type: 'Veg', price: '', image:'/images/menu/paneer-butter-masala.jpg'},
-  
-  // Rice
-  { id: '7', name: 'Tangy Lemon Rice', description: 'Tempered rice infused with fresh lemon juice and roasted peanuts.', category: 'Rice', type: 'Veg', price: '', image: '/images/menu/tangy-lemon-rice.jpg' },
-  { id: '7b', name: 'Creamy Curd Rice', description: 'Soothing yogurt rice tempered with mustard seeds and curry leaves.', category: 'Rice', type: 'Veg', price: '', image: '/images/menu/creamy-curd-rice.jpg'},
-  
-  // Sweets
-  { id: '8', name: 'Elaneer Payasam', description: 'Tender coconut kheer served chilled.', category: 'Sweets', type: 'Veg', price: '', image:'/images/menu/elaneer-payasam.jpg'  },
-  { id: '8b', name: 'Hot Gulab Jamun', description: 'Soft milk solids soaked in cardamom flavored sugar syrup.', category: 'Sweets', type: 'Veg', price: '',image: '/images/menu/hot-gulab-jamun.jpg'},
-  
-  // Snacks
-  { id: '9', name: 'Onion Samosa', description: 'Crispy pastry triangles stuffed with spiced onions.', category: 'Snacks', type: 'Veg', price: '', image: '/images/menu/onion-samosa.jpg'},
-  
-  // Beverages
-  { id: '10', name: 'Kumbakonam Degree Coffee', description: 'Authentic South Indian filter coffee brewed to perfection.', category: 'Beverages', type: 'Veg', price: '', image: '/images/menu/kumbakonam-degree-coffee.jpg' },
-  { id: '11', name: 'Chilled Rose Milk', description: 'Refreshing milk flavored with rose syrup and sabja seeds.', category: 'Beverages', type: 'Veg', price: '', image:'/images/menu/chilled-rose-milk.jpg' }
-];
+import Navbar from '../../components/Navbar';
+import MenuCardsGallery from '../../components/MenuCardsGallery';
+import MenuDishesSection from '../../components/MenuDishesSection';
 
 export default function DigitalMenu() {
-  const [activeTab, setActiveTab] = useState('All');
-  const [menuItems, setMenuItems] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  const categories = ['All', 'Breakfast', 'Lunch', 'Dinner', 'Starters', 'Main Course', 'Rice', 'Sweets', 'Snacks', 'Beverages'];
-
-  useEffect(() => {
-    async function fetchMenu() {
-      if (!db) {
-        setLoading(false);
-        setMenuItems(DEFAULT_MENU);
-        return;
-      }
-
-      try {
-        const querySnapshot = await getDocs(collection(db, "menu"));
-        const items = querySnapshot.docs.map(doc => ({
-          id: doc.id,
-          ...doc.data()
-        }));
-        
-        const DEFAULT_MENU = [
-          // Breakfast
-          { id: '1', name: 'Traditional Ghee Pongal', description: 'Served with sambar, coconut chutney, and medu vada.', category: 'Breakfast', type: 'Veg', price: '', image: '/images/menu/traditional-ghee-pongal.jpg' },
-          { id: '1b', name: 'Crispy Masala Dosa', description: 'Golden roasted dosa stuffed with potato masala.', category: 'Breakfast', type: 'Veg', price: '', image: '/images/menu/crispy-masala-dosa.jpg' },
-          
-          // Lunch name: 'South Indian Kalyana Virundhu', description: 'Authentic full meals on banana leaf with 3 poriyals, sambar, rasam.', category: 'Lunch', type: 'Veg', price: '', image: '/images/menu/south-indian-kalyana-virundhu.jpg' },
-          { id: '2',name: 'South Indian Kalyana Virundhu', description: 'Authentic full meals on banana leaf with 3 poriyals, sambar, rasam.', category: 'Lunch', type: 'Veg', price: '', image: '/images/menu/south-indian-kalyana-virundhu.jpg' },
-          
-          // Dinner
-          { id: '3', name: 'Malabar Parotta & Kurma', description: 'Flaky layered bread served with spicy vegetable kurma.', category: 'Dinner', type: 'Veg', price: '', image: '/images/menu/malabar-parotta-kurma.jpg' },
-          
-          // Starters
-          { id: '4', name: 'Crispy Chicken 65', description: 'Spicy, deep-fried chicken bites marinated in traditional spices.', category: 'Starters', type: 'Non-Veg', price: '', image: '/images/menu/crispy-chicken-65.jpg' },
-          { id: '4b', name: 'Gobi Manchurian', description: 'Cauliflower florets tossed in sweet and tangy Chinese sauce.', category: 'Starters', type: 'Veg', price: '', image: '/images/menu/gobi-manchurian.jpg' },
-          
-          // Main Course
-          { id: '5', name: 'Mutton Biryani (Seeraga Samba)', description: 'Authentic Dindigul style mutton biryani served with raita & brinjal.', category: 'Main Course', type: 'Non-Veg', price: '', image: '/images/menu/mutton-biryani-seeraga-samba.jpg' },
-          { id: '6', name: 'Paneer Butter Masala', description: 'Rich and creamy curry made with fresh cottage cheese.', category: 'Main Course', type: 'Veg', price: '', image: '/images/menu/paneer-butter-masala.jpg' },
-          
-          // Rice
-          { id: '7', name: 'Tangy Lemon Rice', description: 'Tempered rice infused with fresh lemon juice and roasted peanuts.', category: 'Rice', type: 'Veg', price: '', image: '/images/menu/tangy-lemon-rice.jpg' },
-          { id: '7b', name: 'Creamy Curd Rice', description: 'Soothing yogurt rice tempered with mustard seeds and curry leaves.', category: 'Rice', type: 'Veg', price: '', image: '/images/menu/creamy-curd-rice.jpg' },
-          
-          // Sweets
-          { id: '8', name: 'Elaneer Payasam', description: 'Tender coconut kheer served chilled.', category: 'Sweets', type: 'Veg', price: '', image: '/images/menu/elaneer-payasam.jpg' },
-          { id: '8b', name: 'Hot Gulab Jamun', description: 'Soft milk solids soaked in cardamom flavored sugar syrup.', category: 'Sweets', type: 'Veg', price: '', image: '/images/menu/hot-gulab-jamun.jpg' },
-          
-          // Snacks
-          { id: '9', name: 'Onion Samosa', description: 'Crispy pastry triangles stuffed with spiced onions.', category: 'Snacks', type: 'Veg', price: '', image: '/images/menu/onion-samosa.jpg'
-           },
-          // Beverages
-          { id: '10', name: 'Kumbakonam Degree Coffee', description: 'Authentic South Indian filter coffee brewed to perfection.', category: 'Beverages', type: 'Veg', price: '', image: '/images/menu/kumbakonam-degree-coffee.jpg' },
-          { id: '11', name: 'Chilled Rose Milk', description: 'Refreshing milk flavored with rose syrup and sabja seeds.', category: 'Beverages', type: 'Veg', price: '', image: '/images/menu/chilled-rose-milk.jpg' }
-        ];
-
-        // Merge Firestore items with DEFAULT_MENU to ensure all categories look rich for the demo
-        const mergedItems = [...items];
-        DEFAULT_MENU.forEach(defaultItem => {
-          if (!items.find(item => item.name === defaultItem.name)) {
-            mergedItems.push(defaultItem);
-          }
-        });
-        setMenuItems(mergedItems);
-      } catch (error) {
-        console.error("Error fetching menu:", error);
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchMenu();
-  }, []);
-
-  const filteredMenu = activeTab === 'All' 
-    ? menuItems 
-    : menuItems.filter(item => item.category === activeTab);
-
   return (
     <main className="menu-page">
       <Navbar />
-      
+
       <div className="menu-header">
         <div className="container center fade-in">
           <span className="section-subtitle">Build Your Feast</span>
           <h1 className="page-title">Digital Menu</h1>
           <div className="gold-divider" style={{ margin: '0 auto 20px' }}></div>
-          <p className="page-desc">Explore our authentic traditional and modern culinary offerings.</p>
+          <p className="page-desc">
+            Explore our complete printed wedding &amp; celebration menu cards along with signature culinary dishes.
+          </p>
+
+          <div className="menu-jump-links">
+            <a href="#menu-cards" className="jump-pill active-pill">
+              Menu Cards
+            </a>
+            <a href="#signature-dishes" className="jump-pill">
+              Signature Dishes
+            </a>
+          </div>
         </div>
       </div>
 
-      <section className="menu-section bg-texture">
+      {/* SECTION 1: OFFICIAL MENU CARDS */}
+      <section id="menu-cards" className="menu-section menu-cards-section">
         <div className="container">
-          
-          <div className="category-tabs fade-in" style={{ animationDelay: '0.2s' }}>
-            {categories.map(cat => (
-              <button 
-                key={cat} 
-                className={`tab-btn ${activeTab === cat ? 'active' : ''}`}
-                onClick={() => setActiveTab(cat)}
-              >
-                {cat}
-              </button>
-            ))}
+          <div className="section-heading-box text-center fade-in">
+            <span className="section-badge">OUR MENU CARDS</span>
+            <h2 className="section-heading">Official Wedding &amp; Feast Menus</h2>
+            <div className="gold-divider" style={{ margin: '0 auto 18px' }}></div>
+            <p className="section-subtitle-text">
+              Tap any menu card below to view all dishes in full screen.
+            </p>
           </div>
 
-          {loading ? (
-            <div className="loading-state">Curating the menu...</div>
-          ) : (
-            <div className="menu-grid">
-              {filteredMenu.map((item, idx) => (
-                <div key={item.id} className="menu-card fade-in" style={{ animationDelay: `${(idx % 6) * 0.1}s` }}>
-                  {item.image ? (
-                    <div className="menu-image-container">
-                      <img 
-                        src={item.image} 
-                        alt={item.name} 
-                        className="menu-image-img"
-                        loading="lazy"
-                        onError={(e) => {
-                          e.target.onerror = null;
-                          e.target.src = '/brand-logo.jpg';
-                        }} 
-                      />
-                    </div>
-                  ) : (
-                    <div className="menu-image-container placeholder">
-                      <img src="/brand-logo.jpg" alt="Jai Ganesh Logo" className="menu-placeholder" />
-                    </div>
-                  )}
-                  <div className="menu-content">
-                    <div className="menu-card-header">
-                      <h3>{item.name}</h3>
-                      <span className={`type-badge ${item.type === 'Non-Veg' ? 'non-veg' : 'veg'}`}>
-                        {item.type}
-                      </span>
-                    </div>
-                    <p className="menu-desc">{item.description}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-          
-          {filteredMenu.length === 0 && !loading && (
-            <div className="empty-state fade-in">
-              <h3>Menu updates coming soon.</h3>
-            </div>
-          )}
-          
-          <div className="menu-cta center fade-in" style={{ animationDelay: '0.5s' }}>
+          <MenuCardsGallery />
+        </div>
+      </section>
+
+      {/* SECTION 2: SIGNATURE DISHES */}
+      <section id="signature-dishes" className="menu-section bg-texture">
+        <div className="container">
+          <div className="section-heading-box text-center fade-in">
+            <span className="section-badge">CHEF HIGHLIGHTS</span>
+            <h2 className="section-heading">Signature Dishes</h2>
+            <div className="gold-divider" style={{ margin: '0 auto 18px' }}></div>
+            <p className="section-subtitle-text">
+              Browse individual dishes by meal time or specialty category.
+            </p>
+          </div>
+
+          <MenuDishesSection />
+
+          <div className="menu-cta text-center fade-in" style={{ animationDelay: '0.3s' }}>
             <h3 className="cta-heading">Ready to plan your menu?</h3>
-            <Link href="/plan" className="btn-primary">Request a Quote</Link>
+            <Link href="/plan" className="btn-primary">
+              Request a Quote
+            </Link>
           </div>
-
         </div>
       </section>
 
@@ -206,188 +76,116 @@ export default function DigitalMenu() {
         }
 
         .menu-header {
-          padding: 180px 20px 80px;
-          background-color: var(--bg-primary);
+          padding: 170px 20px 65px;
+          background: linear-gradient(180deg, var(--bg-deep) 0%, var(--bg-primary) 100%);
           text-align: center;
-          border-bottom: 1px solid rgba(194, 155, 87, 0.1);
+          border-bottom: 1px solid rgba(194, 155, 87, 0.14);
         }
 
         .page-title {
           font-family: var(--font-serif);
-          font-size: clamp(3rem, 5vw, 4.5rem);
+          font-size: clamp(2.8rem, 5vw, 4.4rem);
           color: var(--warm-ivory);
-          margin-bottom: 20px;
+          margin-bottom: 18px;
           letter-spacing: -0.02em;
         }
 
         .page-desc {
           font-size: 1.1rem;
-          max-width: 600px;
-          margin: 0 auto;
+          max-width: 640px;
+          margin: 0 auto 28px;
           color: var(--warm-ivory-dim);
-        }
-
-        .menu-section {
-          padding: 80px 0;
-          min-height: 600px;
-        }
-
-        .category-tabs {
-          display: flex;
-          flex-wrap: wrap;
-          justify-content: center;
-          gap: 15px;
-          margin-bottom: 60px;
-        }
-
-        .tab-btn {
-          background: transparent;
-          border: 1px solid rgba(194, 155, 87, 0.3);
-          padding: 10px 24px;
-          border-radius: 2px;
-          font-family: var(--font-sans);
-          font-weight: 600;
-          font-size: 0.85rem;
-          text-transform: uppercase;
-          letter-spacing: 1px;
-          color: var(--text-muted);
-          cursor: pointer;
-          transition: all 0.3s ease;
-        }
-
-        .tab-btn:hover, .tab-btn.active {
-          background-color: var(--accent-gold);
-          color: var(--bg-deep);
-          border-color: var(--accent-gold);
-        }
-
-        .menu-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-          gap: 40px;
-        }
-
-        .menu-card {
-          background: var(--bg-primary);
-          border-radius: 2px;
-          border: 1px solid rgba(194, 155, 87, 0.1);
-          transition: all 0.3s ease;
-          position: relative;
-          overflow: hidden;
-          display: flex;
-          flex-direction: column;
-        }
-
-        .menu-image-container {
-          width: 100%;
-          height: 200px;
-          overflow: hidden;
-          border-bottom: 1px solid rgba(194, 155, 87, 0.1);
-        }
-        
-        .menu-image-container.placeholder {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          background-color: var(--bg-secondary);
-        }
-        
-        .menu-placeholder {
-          width: 80px;
-          height: 80px;
-          opacity: 0.5;
-          border-radius: 8px;
-        }
-
-        .menu-image-img {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-          transition: transform 0.5s ease;
-        }
-
-        .menu-card:hover .menu-image-img {
-          transform: scale(1.05);
-        }
-
-        .menu-content {
-          padding: 25px;
-          position: relative;
-          z-index: 2;
-          background: var(--bg-primary);
-          flex: 1;
-        }
-
-        .menu-card:hover {
-          transform: translateY(-5px);
-          border-color: rgba(194, 155, 87, 0.4);
-          box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-        }
-
-        .menu-card-header {
-          display: flex;
-          justify-content: space-between;
-          align-items: flex-start;
-          margin-bottom: 15px;
-          gap: 15px;
-        }
-
-        .menu-card h3 {
-          font-family: var(--font-serif);
-          font-size: 1.4rem;
-          color: var(--warm-ivory);
-          margin: 0;
-          line-height: 1.3;
-        }
-
-        .type-badge {
-          font-family: var(--font-sans);
-          font-size: 0.65rem;
-          padding: 4px 8px;
-          border-radius: 2px;
-          font-weight: 700;
-          text-transform: uppercase;
-          letter-spacing: 1px;
-          flex-shrink: 0;
-        }
-
-        .type-badge.veg {
-          background-color: rgba(67, 160, 71, 0.1);
-          color: #81c784;
-          border: 1px solid rgba(129, 199, 132, 0.3);
-        }
-
-        .type-badge.non-veg {
-          background-color: rgba(229, 57, 53, 0.1);
-          color: #e57373;
-          border: 1px solid rgba(229, 115, 115, 0.3);
-        }
-
-        .menu-desc {
-          color: var(--warm-ivory-dim);
-          font-size: 0.95rem;
           line-height: 1.6;
         }
 
-        .loading-state, .empty-state {
-          text-align: center;
-          padding: 50px;
-          color: var(--text-muted);
-          font-family: var(--font-serif);
-          font-size: 1.5rem;
+        .menu-jump-links {
+          display: flex;
+          justify-content: center;
+          gap: 14px;
+          flex-wrap: wrap;
         }
-        
+
+        .jump-pill {
+          display: inline-block;
+          padding: 10px 24px;
+          border-radius: 999px;
+          border: 1px solid rgba(212, 175, 55, 0.4);
+          color: var(--accent-gold-light);
+          font-size: 0.84rem;
+          font-weight: 600;
+          text-transform: uppercase;
+          letter-spacing: 1px;
+          text-decoration: none;
+          transition: all 0.25s ease;
+        }
+
+        .jump-pill:hover,
+        .jump-pill.active-pill {
+          background: linear-gradient(135deg, var(--accent-gold) 0%, var(--accent-gold-dark) 100%);
+          color: var(--bg-deep);
+          border-color: var(--accent-gold-light);
+          font-weight: 700;
+        }
+
+        .menu-section {
+          padding: 75px 0;
+        }
+
+        .menu-cards-section {
+          border-bottom: 1px solid rgba(212, 175, 55, 0.12);
+          background: radial-gradient(circle at 50% 15%, rgba(92, 47, 130, 0.14) 0%, transparent 70%);
+        }
+
+        .section-heading-box {
+          margin-bottom: 36px;
+        }
+
+        .section-badge {
+          display: inline-block;
+          font-family: var(--font-sans);
+          font-size: 0.8rem;
+          font-weight: 700;
+          letter-spacing: 2.5px;
+          text-transform: uppercase;
+          color: var(--accent-gold);
+          margin-bottom: 10px;
+          padding: 4px 16px;
+          background: rgba(212, 175, 55, 0.1);
+          border-radius: 20px;
+          border: 1px solid rgba(212, 175, 55, 0.25);
+        }
+
+        .section-heading {
+          font-family: var(--font-serif);
+          font-size: clamp(2rem, 4vw, 3rem);
+          color: var(--warm-ivory);
+          margin-bottom: 14px;
+        }
+
+        .section-subtitle-text {
+          color: var(--warm-ivory-dim);
+          font-size: 1.05rem;
+          max-width: 620px;
+          margin: 0 auto;
+        }
+
+        .gold-divider {
+          height: 2px;
+          width: 70px;
+          background: linear-gradient(90deg, transparent, var(--accent-gold), transparent);
+        }
+
         .menu-cta {
           margin-top: 80px;
           padding-top: 60px;
-          border-top: 1px solid rgba(194, 155, 87, 0.1);
+          border-top: 1px solid rgba(194, 155, 87, 0.15);
         }
 
         .cta-heading {
           font-family: var(--font-serif);
           font-size: 2rem;
           color: var(--accent-gold);
-          margin-bottom: 30px;
+          margin-bottom: 26px;
         }
       `}</style>
     </main>

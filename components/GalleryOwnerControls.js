@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import {
-  CELEBRATION_CATEGORIES,
   GALLERY_SECTIONS,
+  getCategoriesForSection,
 } from '../lib/galleryDefaults';
 import {
   cleanTitleFromFilename,
@@ -11,6 +11,13 @@ import {
 } from '../lib/clientImageOptimize';
 
 const AUTH_EVENT_NAME = 'jg-owner-auth-changed';
+
+const SECTION_LABELS = {
+  [GALLERY_SECTIONS.EXPERIENCE]: 'Homepage Experience Gallery',
+  [GALLERY_SECTIONS.CELEBRATIONS]: 'Recent Celebrations Gallery',
+  [GALLERY_SECTIONS.MENU_CARDS]: 'Official Menu Cards',
+  [GALLERY_SECTIONS.MENU_DISHES]: 'Signature Dishes Menu',
+};
 
 function broadcastAuthChange(authenticated) {
   if (typeof window !== 'undefined') {
@@ -84,7 +91,7 @@ export function useManagedGallery(section, initialPhotos) {
           }
         }
       } catch {
-        // Silently preserve built-in fallback photos if offline
+        // Silently preserve built-in fallback items if offline
       }
     }
 
@@ -159,7 +166,7 @@ export function useManagedGallery(section, initialPhotos) {
     });
     const data = await res.json();
     if (!res.ok) {
-      const message = data?.error || 'Could not update gallery.';
+      const message = data?.error || 'Could not update items.';
       setActionError(message);
       throw new Error(message);
     }
@@ -226,12 +233,14 @@ export function GalleryOwnerToolbar({
   section,
   gallery,
   label = 'Manage Photos',
+  unlockButtonLabel = 'Edit / Add Images',
+  addButtonLabel = 'Add New Images',
 }) {
   const [busyMessage, setBusyMessage] = useState('');
   const [localError, setLocalError] = useState('');
 
   const handleRestoreDefaults = async () => {
-    setBusyMessage('Restoring built-in photos...');
+    setBusyMessage('Restoring built-in items...');
     setLocalError('');
     try {
       await gallery.mutateGallery({ action: 'restoreDefaults' });
@@ -252,13 +261,13 @@ export function GalleryOwnerToolbar({
             type="button"
             className="owner-unlock-btn"
             onClick={gallery.openAddImages}
-            title="Owner login to add, edit, or remove photos in this section"
+            title="Owner login to add, edit, or remove items in this section"
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
               <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
             </svg>
-            <span>Edit / Add Images</span>
+            <span>{unlockButtonLabel}</span>
           </button>
         </div>
       ) : (
@@ -266,9 +275,7 @@ export function GalleryOwnerToolbar({
           <div className="owner-bar-left">
             <span className="owner-badge">Owner Mode</span>
             <span className="owner-section-name">
-              {section === GALLERY_SECTIONS.EXPERIENCE
-                ? 'Homepage Experience Gallery'
-                : 'Recent Celebrations Gallery'}
+              {SECTION_LABELS[section] || 'Gallery'}
             </span>
           </div>
 
@@ -282,7 +289,7 @@ export function GalleryOwnerToolbar({
                 <line x1="12" y1="5" x2="12" y2="19"></line>
                 <line x1="5" y1="12" x2="19" y2="12"></line>
               </svg>
-              <span>Add New Images</span>
+              <span>{addButtonLabel}</span>
             </button>
 
             <button
@@ -318,7 +325,7 @@ export function GalleryOwnerToolbar({
       {!gallery.storageConfigured && gallery.isOwner && (
         <div className="owner-notice-banner">
           Cloud storage is not connected yet. In Vercel Dashboard → Storage, create a{' '}
-          <strong>Public Blob Store</strong> to save newly uploaded images across all devices.
+          <strong>Public Blob Store</strong> to save changes live across all devices.
         </div>
       )}
 
@@ -498,7 +505,7 @@ export function GalleryCardEditOverlay({
           disabled={index === 0 || isBusy}
           onClick={() => gallery.handleMove(photo.id, 'prev')}
           title="Move earlier"
-          aria-label="Move photo earlier"
+          aria-label="Move item earlier"
         >
           ←
         </button>
@@ -508,7 +515,7 @@ export function GalleryCardEditOverlay({
           disabled={index === total - 1 || isBusy}
           onClick={() => gallery.handleMove(photo.id, 'next')}
           title="Move later"
-          aria-label="Move photo later"
+          aria-label="Move item later"
         >
           →
         </button>
@@ -520,7 +527,7 @@ export function GalleryCardEditOverlay({
           className="edit-pill-btn"
           disabled={isBusy}
           onClick={() => gallery.setEditingPhoto(photo)}
-          title="Edit photo details"
+          title="Edit details"
         >
           ✎ Edit
         </button>
@@ -531,8 +538,8 @@ export function GalleryCardEditOverlay({
             className="edit-pill-btn danger"
             disabled={isBusy}
             onClick={() => setConfirming(true)}
-            title="Remove photo"
-            aria-label="Remove photo"
+            title="Remove item"
+            aria-label="Remove item"
           >
             🗑
           </button>
@@ -662,7 +669,7 @@ export function GalleryOwnerModals({ section, gallery }) {
   );
 }
 
-function OwnerAuthModal({ authConfigured, onClose, onSuccess }) {
+export function OwnerAuthModal({ authConfigured, onClose, onSuccess }) {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -707,9 +714,9 @@ function OwnerAuthModal({ authConfigured, onClose, onSuccess }) {
         </button>
 
         <span className="jg-modal-badge">Owner Access</span>
-        <h3 className="jg-modal-title">Edit Gallery Photos</h3>
+        <h3 className="jg-modal-title">Unlock Website Editing</h3>
         <p className="jg-modal-sub">
-          Enter the owner password to add new photos, edit captions, reorder, or remove images.
+          Enter the owner password to add new photos, menu cards, or dishes, edit details, reorder, or remove items.
         </p>
 
         {!authConfigured && (
@@ -761,6 +768,11 @@ function OwnerAuthModal({ authConfigured, onClose, onSuccess }) {
 
 function UploadPhotosModal({ section, storageConfigured, onClose, onUploaded }) {
   const isCelebrations = section === GALLERY_SECTIONS.CELEBRATIONS;
+  const isMenuCards = section === GALLERY_SECTIONS.MENU_CARDS;
+  const supportsMetadata = isCelebrations || isMenuCards;
+  const categoryOptions = getCategoriesForSection(section).filter((c) => c.key !== 'all');
+  const defaultCategoryKey = categoryOptions[0]?.key || 'weddings';
+
   const fileInputRef = useRef(null);
   const [items, setItems] = useState([]);
   const [placement, setPlacement] = useState('start');
@@ -797,12 +809,14 @@ function UploadPhotosModal({ section, storageConfigured, onClose, onUploaded }) 
       localId: `${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
       file,
       previewUrl: URL.createObjectURL(file),
-      title: cleanTitleFromFilename(file.name) || 'Jai Ganesh Celebration',
-      categoryKey: 'weddings',
-      tag: 'Latest Celebration',
+      title:
+        cleanTitleFromFilename(file.name) ||
+        (isMenuCards ? 'Jai Ganesh Menu Card' : 'Jai Ganesh Celebration'),
+      categoryKey: defaultCategoryKey,
+      tag: isMenuCards ? 'New Menu Card' : 'Latest Celebration',
       description: '',
       gridSpan: 'standard',
-      objectPosition: 'center 20%',
+      objectPosition: isMenuCards ? 'center center' : 'center 20%',
     }));
 
     setItems((prev) => [...prev, ...mapped]);
@@ -849,10 +863,12 @@ function UploadPhotosModal({ section, storageConfigured, onClose, onUploaded }) 
         formData.append('objectPosition', draft.objectPosition);
         formData.append('placement', placement);
 
-        if (isCelebrations) {
+        if (supportsMetadata) {
           formData.append('categoryKey', draft.categoryKey);
           formData.append('tag', draft.tag);
           formData.append('description', draft.description);
+        }
+        if (isCelebrations) {
           formData.append('gridSpan', draft.gridSpan);
         }
 
@@ -899,11 +915,15 @@ function UploadPhotosModal({ section, storageConfigured, onClose, onUploaded }) 
         </button>
 
         <span className="jg-modal-badge">
-          {isCelebrations ? 'Recent Celebrations' : 'The Jai Ganesh Experience'}
+          {SECTION_LABELS[section] || 'Gallery'}
         </span>
-        <h3 className="jg-modal-title">Add New Images</h3>
+        <h3 className="jg-modal-title">
+          {isMenuCards ? 'Add New Menu Card Images' : 'Add New Images'}
+        </h3>
         <p className="jg-modal-sub">
-          Choose one or multiple photos directly from your phone or computer. Faces and high resolution are preserved automatically.
+          {isMenuCards
+            ? 'Upload one or multiple printed menu card images from your phone or computer. Full card details and crisp text are preserved.'
+            : 'Choose one or multiple photos directly from your phone or computer. Faces and high resolution are preserved automatically.'}
         </p>
 
         {!storageConfigured && (
@@ -928,14 +948,16 @@ function UploadPhotosModal({ section, storageConfigured, onClose, onUploaded }) 
 
           <label htmlFor={`jg-file-picker-${section}`} className="dropzone-box">
             <span className="dropzone-plus">+</span>
-            <span className="dropzone-main">Click here to choose photos</span>
+            <span className="dropzone-main">
+              {isMenuCards ? 'Click here to choose menu card images' : 'Click here to choose photos'}
+            </span>
             <span className="dropzone-hint">JPG, PNG, WebP supported • Multiple photos allowed</span>
           </label>
 
           {items.length > 0 && (
             <>
               <div className="placement-row">
-                <label htmlFor="jg-placement">Where should new photos appear?</label>
+                <label htmlFor="jg-placement">Where should new items appear?</label>
                 <select
                   id="jg-placement"
                   value={placement}
@@ -943,7 +965,7 @@ function UploadPhotosModal({ section, storageConfigured, onClose, onUploaded }) 
                   disabled={uploading}
                 >
                   <option value="start">At the top (show first)</option>
-                  <option value="end">At the end of the gallery</option>
+                  <option value="end">At the end</option>
                 </select>
               </div>
 
@@ -966,31 +988,33 @@ function UploadPhotosModal({ section, storageConfigured, onClose, onUploaded }) 
 
                     <div className="draft-fields">
                       <div className="jg-field">
-                        <label>Photo Title / Caption</label>
+                        <label>{isMenuCards ? 'Menu Card Title' : 'Photo Title / Caption'}</label>
                         <input
                           type="text"
                           value={draft.title}
                           onChange={(e) => updateDraft(draft.localId, 'title', e.target.value)}
-                          placeholder="e.g., Grand Wedding Reception"
+                          placeholder={isMenuCards ? 'e.g., Special Wedding Dinner (Menu 11)' : 'e.g., Grand Wedding Reception'}
                           disabled={uploading}
                         />
                       </div>
 
                       <div className="draft-grid-2">
-                        <div className="jg-field">
-                          <label>Focus / Framing</label>
-                          <select
-                            value={draft.objectPosition}
-                            onChange={(e) => updateDraft(draft.localId, 'objectPosition', e.target.value)}
-                            disabled={uploading}
-                          >
-                            <option value="center 15%">Top (Best for standing people)</option>
-                            <option value="center 20%">Upper-Center (Faces)</option>
-                            <option value="center center">Exact Center</option>
-                          </select>
-                        </div>
+                        {!isMenuCards && (
+                          <div className="jg-field">
+                            <label>Focus / Framing</label>
+                            <select
+                              value={draft.objectPosition}
+                              onChange={(e) => updateDraft(draft.localId, 'objectPosition', e.target.value)}
+                              disabled={uploading}
+                            >
+                              <option value="center 15%">Top (Best for standing people)</option>
+                              <option value="center 20%">Upper-Center (Faces)</option>
+                              <option value="center center">Exact Center</option>
+                            </select>
+                          </div>
+                        )}
 
-                        {isCelebrations && (
+                        {supportsMetadata && (
                           <div className="jg-field">
                             <label>Category</label>
                             <select
@@ -998,12 +1022,25 @@ function UploadPhotosModal({ section, storageConfigured, onClose, onUploaded }) 
                               onChange={(e) => updateDraft(draft.localId, 'categoryKey', e.target.value)}
                               disabled={uploading}
                             >
-                              {CELEBRATION_CATEGORIES.filter((c) => c.key !== 'all').map((cat) => (
+                              {categoryOptions.map((cat) => (
                                 <option key={cat.key} value={cat.key}>
                                   {cat.label}
                                 </option>
                               ))}
                             </select>
+                          </div>
+                        )}
+
+                        {isMenuCards && (
+                          <div className="jg-field">
+                            <label>Menu ID / Tag</label>
+                            <input
+                              type="text"
+                              value={draft.tag}
+                              onChange={(e) => updateDraft(draft.localId, 'tag', e.target.value)}
+                              placeholder="e.g., Menu ID: 11"
+                              disabled={uploading}
+                            />
                           </div>
                         )}
                       </div>
@@ -1037,14 +1074,14 @@ function UploadPhotosModal({ section, storageConfigured, onClose, onUploaded }) 
                         </div>
                       )}
 
-                      {isCelebrations && (
+                      {supportsMetadata && (
                         <div className="jg-field">
                           <label>Description (optional)</label>
                           <input
                             type="text"
                             value={draft.description}
                             onChange={(e) => updateDraft(draft.localId, 'description', e.target.value)}
-                            placeholder="Short description shown on hover & lightbox"
+                            placeholder="Short description shown on card & full view"
                             disabled={uploading}
                           />
                         </div>
@@ -1224,16 +1261,24 @@ function UploadPhotosModal({ section, storageConfigured, onClose, onUploaded }) 
 
 function EditPhotoModal({ section, photo, onClose, onSave }) {
   const isCelebrations = section === GALLERY_SECTIONS.CELEBRATIONS;
-  const initialTitle = isCelebrations
+  const isMenuCards = section === GALLERY_SECTIONS.MENU_CARDS;
+  const supportsMetadata = isCelebrations || isMenuCards;
+  const categoryOptions = getCategoriesForSection(section).filter((c) => c.key !== 'all');
+
+  const initialTitle = supportsMetadata
     ? photo.title || ''
     : (photo.altText || '').split('—')[0]?.trim();
 
   const [title, setTitle] = useState(initialTitle || '');
   const [description, setDescription] = useState(photo.description || '');
-  const [categoryKey, setCategoryKey] = useState(photo.categoryKey || 'weddings');
+  const [categoryKey, setCategoryKey] = useState(
+    photo.categoryKey || categoryOptions[0]?.key || 'weddings'
+  );
   const [tag, setTag] = useState(photo.tag || '');
   const [gridSpan, setGridSpan] = useState(photo.gridSpan || 'standard');
-  const [objectPosition, setObjectPosition] = useState(photo.objectPosition || 'center 20%');
+  const [objectPosition, setObjectPosition] = useState(
+    photo.objectPosition || (isMenuCards ? 'center center' : 'center 20%')
+  );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -1251,10 +1296,12 @@ function EditPhotoModal({ section, photo, onClose, onSave }) {
     setError('');
     try {
       const updates = { title, objectPosition };
-      if (isCelebrations) {
+      if (supportsMetadata) {
         updates.description = description;
         updates.categoryKey = categoryKey;
         updates.tag = tag;
+      }
+      if (isCelebrations) {
         updates.gridSpan = gridSpan;
       }
       await onSave(updates);
@@ -1272,13 +1319,17 @@ function EditPhotoModal({ section, photo, onClose, onSave }) {
         </button>
 
         <span className="jg-modal-badge">Edit Details</span>
-        <h3 className="jg-modal-title">Update Photo Details</h3>
+        <h3 className="jg-modal-title">
+          {isMenuCards ? 'Update Menu Card Details' : 'Update Photo Details'}
+        </h3>
 
         {error && <div className="jg-modal-error">{error}</div>}
 
         <form onSubmit={handleSubmit}>
           <div className="jg-field">
-            <label htmlFor="jg-edit-title">Photo Title / Caption</label>
+            <label htmlFor="jg-edit-title">
+              {isMenuCards ? 'Menu Card Title' : 'Photo Title / Caption'}
+            </label>
             <input
               id="jg-edit-title"
               type="text"
@@ -1288,21 +1339,23 @@ function EditPhotoModal({ section, photo, onClose, onSave }) {
             />
           </div>
 
-          <div className="jg-field">
-            <label htmlFor="jg-edit-pos">Focus / Framing</label>
-            <select
-              id="jg-edit-pos"
-              value={objectPosition}
-              onChange={(e) => setObjectPosition(e.target.value)}
-            >
-              <option value="center 15%">Top (Best for standing people)</option>
-              <option value="center 20%">Upper-Center (Faces)</option>
-              <option value="center 25%">Balanced Upper</option>
-              <option value="center center">Exact Center</option>
-            </select>
-          </div>
+          {!isMenuCards && (
+            <div className="jg-field">
+              <label htmlFor="jg-edit-pos">Focus / Framing</label>
+              <select
+                id="jg-edit-pos"
+                value={objectPosition}
+                onChange={(e) => setObjectPosition(e.target.value)}
+              >
+                <option value="center 15%">Top (Best for standing people)</option>
+                <option value="center 20%">Upper-Center (Faces)</option>
+                <option value="center 25%">Balanced Upper</option>
+                <option value="center center">Exact Center</option>
+              </select>
+            </div>
+          )}
 
-          {isCelebrations && (
+          {supportsMetadata && (
             <>
               <div className="jg-field">
                 <label htmlFor="jg-edit-cat">Category</label>
@@ -1311,7 +1364,7 @@ function EditPhotoModal({ section, photo, onClose, onSave }) {
                   value={categoryKey}
                   onChange={(e) => setCategoryKey(e.target.value)}
                 >
-                  {CELEBRATION_CATEGORIES.filter((c) => c.key !== 'all').map((cat) => (
+                  {categoryOptions.map((cat) => (
                     <option key={cat.key} value={cat.key}>
                       {cat.label}
                     </option>
@@ -1319,22 +1372,26 @@ function EditPhotoModal({ section, photo, onClose, onSave }) {
                 </select>
               </div>
 
-              <div className="jg-field">
-                <label htmlFor="jg-edit-span">Card Size</label>
-                <select
-                  id="jg-edit-span"
-                  value={gridSpan}
-                  onChange={(e) => setGridSpan(e.target.value)}
-                >
-                  <option value="standard">Standard</option>
-                  <option value="tall">Tall (Portrait)</option>
-                  <option value="wide">Wide (Landscape)</option>
-                  <option value="featured">Featured (Large 2×2)</option>
-                </select>
-              </div>
+              {isCelebrations && (
+                <div className="jg-field">
+                  <label htmlFor="jg-edit-span">Card Size</label>
+                  <select
+                    id="jg-edit-span"
+                    value={gridSpan}
+                    onChange={(e) => setGridSpan(e.target.value)}
+                  >
+                    <option value="standard">Standard</option>
+                    <option value="tall">Tall (Portrait)</option>
+                    <option value="wide">Wide (Landscape)</option>
+                    <option value="featured">Featured (Large 2×2)</option>
+                  </select>
+                </div>
+              )}
 
               <div className="jg-field">
-                <label htmlFor="jg-edit-tag">Short Tag</label>
+                <label htmlFor="jg-edit-tag">
+                  {isMenuCards ? 'Menu ID / Badge' : 'Short Tag'}
+                </label>
                 <input
                   id="jg-edit-tag"
                   type="text"
@@ -1371,7 +1428,7 @@ function EditPhotoModal({ section, photo, onClose, onSave }) {
   );
 }
 
-function ModalStyles() {
+export function ModalStyles() {
   return (
     <style jsx global>{`
       .jg-modal-backdrop {
